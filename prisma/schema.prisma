@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+enum NewsType {
+  ORIGINAL
+  REPOST
+  ANALYSIS
+  REPORT
+}
+
+model AdminUser {
+  id           String     @id @default(uuid(7))
+  username     String     @unique
+  passwordHash String
+  role         AdminRole
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(6)
+  lastLoginAt  DateTime?  @db.Timestamptz(6)
+  sessions     Session[]
+  articles     Article[]  @relation("ArticleAuthor")
+  media        MediaAsset[]
+}
+
+model Session {
+  id        String     @id @default(uuid(7))
+  tokenHash String     @unique
+  adminId   String
+  admin     AdminUser  @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime   @db.Timestamptz(6)
+  ip        String?
+  userAgent String?
+  @@index([adminId])
+}
+
+model Category {
+  id        String    @id @default(uuid(7))
+  slug      String    @unique
+  name      String
+  order     Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  articles  Article[]
+}
+
+model Tag {
+  id       String       @id @default(uuid(7))
+  slug     String       @unique
+  name     String
+  articles ArticleTag[]
+}
+
+model Article {
+  id             String            @id @default(uuid(7))
+  slug           String            @unique
+  title          String
+  summary        String
+  content        String
+  status         ArticleStatus     @default(DRAFT)
+  newsType       NewsType          @default(ORIGINAL)
+  sourceName     String?
+  sourceUrl      String?
+  showInTicker   Boolean           @default(true)
+  publishedAt    DateTime?         @db.Timestamptz(6)
+  views          Int               @default(0)
+  seoTitle       String?
+  seoDescription String?
+  categoryId     String
+  category       Category          @relation(fields: [categoryId], references: [id])
+  mainImageId    String?
+  mainImage      MediaAsset?       @relation("ArticleMainImage", fields: [mainImageId], references: [id], onDelete: SetNull)
+  videoId        String?
+  video          MediaAsset?       @relation("ArticleVideo", fields: [videoId], references: [id], onDelete: SetNull)
+  audioId        String?
+  audio          MediaAsset?       @relation("ArticleAudio", fields: [audioId], references: [id], onDelete: SetNull)
+  authorId       String
+  author         AdminUser         @relation("ArticleAuthor", fields: [authorId], references: [id])
+  createdAt      DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(6)
+  revisions      ArticleRevision[]
+  medias         ArticleMedia[]
+  tags           ArticleTag[]
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([categoryId])
+}
+
+model ArticleRevision {
+  id        String   @id @default(uuid(7))
+  articleId String
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  title     String
+  summary   String
+  content   String
+  editorId  String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([articleId])
+}
+
+model ArticleMedia {
+  articleId String
+  mediaId   String
+  article   Article    @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  media     MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  sortOrder Int        @default(0)
+
+  @@id([articleId, mediaId])
+}
+
+model MediaAsset {
+  id           String         @id @default(uuid(7))
+  kind         MediaType
+  storageKey   String         @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  width        Int?
+  height       Int?
+  altText      String         @default("")
+  title        String        @default("")
+  description  String         @default("")
+  variants     Json?
+  uploadedById String?
+  uploadedBy   AdminUser?     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime       @default(now()) @db.Timestamptz(6)
+  mainImages   Article[]      @relation("ArticleMainImage")
+  videos       Article[]      @relation("ArticleVideo")
+  audios       Article[]      @relation("ArticleAudio")
+  articleMedia ArticleMedia[]
+}
+
+model ArticleTag {
+  articleId String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid(7))
+  adminId   String?
+  action    String
+  detail    String?
+  ip        String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([createdAt])
+}
