@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "@fontsource/vazirmatn/400.css";
+@import "@fontsource/vazirmatn/500.css";
+@import "@fontsource/vazirmatn/700.css";
+@import "@fontsource/vazirmatn/800.css";
+
+/* توکن‌های برند «خبر برتر» — استخراج‌شده از لوگو؛ تغییر رنگ فقط از همین‌جا */
+@theme {
+  --color-navy: #002359;
+  --color-navy-dark: #0a1e41;
+  --color-navy-light: #123c7a;
+  --color-brand-red: #fb362d;
+  --color-brand-red-dark: #c7271f;
+  --color-brand-green: #2dad47;
+  --color-brand-green-dark: #1f7f34;
+  --color-offwhite: #fcfcf8;
+  --color-ink: #06070d;
+
+  --font-sans: "Vazirmatn", "Tahoma", "Segoe UI", sans-serif;
+
+  --breakpoint-xs: 26rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* محتوای مقاله (خروجی ویرایشگر) */
+.article-content {
+  line-height: 2;
+  font-size: 1.0625rem;
+}
+.article-content p {
+  margin-block: 0.9rem;
+}
+.article-content h2 {
+  font-weight: 800;
+  font-size: 1.4rem;
+  margin-block: 1.4rem 0.7rem;
+}
+.article-content h3 {
+  font-weight: 700;
+  font-size: 1.2rem;
+  margin-block: 1.2rem 0.6rem;
+}
+.article-content h4 {
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-block: 1rem 0.5rem;
+}
+.article-content ul {
+  list-style: disc;
+  padding-inline-start: 1.6rem;
+  margin-block: 0.8rem;
+}
+.article-content ol {
+  list-style: decimal;
+  padding-inline-start: 1.6rem;
+  margin-block: 0.8rem;
+}
+.article-content li {
+  margin-block: 0.3rem;
+}
+.article-content blockquote {
+  border-inline-start: 4px solid var(--color-navy);
+  background: var(--color-offwhite);
+  padding: 0.8rem 1.1rem;
+  margin-block: 1.1rem;
+  font-weight: 500;
+}
+.article-content a {
+  color: var(--color-navy-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.article-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin-block: 1.1rem;
+}
+.article-content figure figcaption {
+  font-size: 0.85rem;
+  color: #555;
+  text-align: center;
+  margin-top: 0.4rem;
+}
+.article-content video,
+.article-content audio {
+  width: 100%;
+  margin-block: 1.1rem;
+  border-radius: 0.75rem;
+}
+.article-content iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0.75rem;
+  margin-block: 1.1rem;
+}
+
+/* نوار خبر فوری — track با چیدمان LTR تا حلقهٔ پیمایش در RTL هم بدون درز باشد؛
+   متن فارسی هر آیتم به‌واسطهٔ الگوریتم bidi درست رندر می‌شود */
+.kb-ticker-track {
+  display: flex;
+  width: max-content;
+  direction: ltr;
+  animation: kb-marquee 45s linear infinite;
+}
+.kb-ticker:hover .kb-ticker-track {
+  animation-play-state: paused;
+}
+@keyframes kb-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kb-ticker-track {
+    animation: none;
+  }
+}
+
+/* مخفی‌کردن اسکرول‌بار منوی دسته‌ها */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* نسخه چاپ مقاله */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    font-size: 12pt;
+  }
+  .article-content {
+    line-height: 1.8;
+  }
+}
