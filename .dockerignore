@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.storage
+.tmp-test
+shots
+*.log
+.env
+.env.*
+!.env.example
+Dockerfile
+docker-compose*.yml
