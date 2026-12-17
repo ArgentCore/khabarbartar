@@ -1,0 +1,71 @@
+# استقرار تولیدی خبر برتر — یک سرور، Docker Compose
+#
+# سرویس‌ها:
+#   db    : PostgreSQL 16 (داده در volume پایدار)
+#   app   : برنامه Next.js (رسانه‌ها در volume پایدار)
+#   caddy : پراکسی معکوس + HTTPS خودکار برای khbarbartar.ir و www
+#
+# استفاده:  docker compose -f docker-compose.prod.yml up -d --build
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: kb-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - kb_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # پایگاه داده از بیرون قابل دسترسی نیست (فقط شبکه داخلی Docker)
+    expose:
+      - "5432"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kb-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SITE_URL: ${SITE_URL}
+      SETUP_SECRET: ${SETUP_SECRET}
+      MEDIA_STORAGE_DIR: /data/media
+      UPLOAD_MAX_IMAGE_MB: ${UPLOAD_MAX_IMAGE_MB:-10}
+      UPLOAD_MAX_VIDEO_MB: ${UPLOAD_MAX_VIDEO_MB:-200}
+      UPLOAD_MAX_AUDIO_MB: ${UPLOAD_MAX_AUDIO_MB:-50}
+    volumes:
+      - kb_media:/data/media
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: kb-caddy
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - kb_caddy_data:/data
+      - kb_caddy_config:/config
+
+volumes:
+  kb_pgdata:
+  kb_media:
+  kb_caddy_data:
+  kb_caddy_config:
