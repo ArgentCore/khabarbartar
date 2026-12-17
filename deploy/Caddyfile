@@ -1,0 +1,32 @@
+# پراکسی معکوس + HTTPS خودکار (Let's Encrypt)
+# دامنه اصلی: khbarbartar.ir — www به دامنه اصلی ریدایرکت می‌شود
+# پیش‌نیاز DNS: A khbarbartar.ir → IP سرور و A www.khbarbartar.ir → IP سرور
+
+{
+	email {$ACME_EMAIL:admin@khbarbartar.ir}
+}
+
+www.khbarbartar.ir {
+	redir https://khbarbartar.ir{uri} permanent
+}
+
+khbarbartar.ir {
+	encode zstd gzip
+
+	# سقف آپلود رسانه (ویدیو تا ۲۰۰ مگابایت) — باید بالاتر از سقف برنامه باشد
+	request_body {
+		max_size 220MB
+	}
+
+	reverse_proxy app:3000 {
+		# عبور هدر میزبان عمومی به Next.js (برای بررسی مبدأ Server Actions)
+		header_up X-Forwarded-Host {host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-For {remote_host}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}
